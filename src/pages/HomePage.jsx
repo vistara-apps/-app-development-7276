@@ -1,12 +1,14 @@
 import React, { useState } from 'react'
-import { ChefHat, Sparkles, Package, List } from 'lucide-react'
+import { ChefHat, Sparkles, Package, List, Plus } from 'lucide-react'
 import { useApp } from '../contexts/AppContext'
 import { generateRecipesByIngredients } from '../services/recipeService'
-import Card from '../components/ui/Card'
+import Card, { FeatureCard } from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Tag from '../components/ui/Tag'
 import RecipeCard from '../components/recipes/RecipeCard'
+import { SkeletonRecipeCard } from '../components/ui/SkeletonCard'
+import { EmptyRecipes } from '../components/ui/EmptyState'
 
 export default function HomePage() {
   const { state, dispatch } = useApp()
@@ -158,11 +160,12 @@ export default function HomePage() {
 
         <Button 
           onClick={generateSuggestions} 
-          disabled={state.isLoading}
+          loading={state.isLoading}
           className="w-full"
           size="lg"
+          leftIcon={<Sparkles className="h-5 w-5" />}
         >
-          {state.isLoading ? 'Generating Recipes...' : 'Get Recipe Suggestions'}
+          Get Recipe Suggestions
         </Button>
 
         {state.error && (
@@ -171,51 +174,84 @@ export default function HomePage() {
       </Card>
 
       {/* Recipe Suggestions */}
-      {suggestions.length > 0 && (
+      {state.isLoading && (
+        <div>
+          <h2 className="text-2xl font-semibold mb-6 flex items-center">
+            <ChefHat className="h-6 w-6 mr-2 text-primary" />
+            Generating Recipe Suggestions...
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((i) => (
+              <SkeletonRecipeCard key={i} className="stagger-item" />
+            ))}
+          </div>
+        </div>
+      )}
+      
+      {!state.isLoading && suggestions.length > 0 && (
         <div>
           <h2 className="text-2xl font-semibold mb-6 flex items-center">
             <ChefHat className="h-6 w-6 mr-2 text-primary" />
             Recipe Suggestions
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {suggestions.map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} variant="detailed" />
+            {suggestions.map((recipe, index) => (
+              <RecipeCard 
+                key={recipe.id} 
+                recipe={recipe} 
+                variant="detailed" 
+                className="stagger-item hover-lift"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              />
             ))}
           </div>
         </div>
       )}
+      
+      {!state.isLoading && suggestions.length === 0 && state.pantryItems.length === 0 && (
+        <EmptyRecipes 
+          onGenerateRecipes={() => {
+            // Show message to add ingredients first
+            dispatch({ type: 'SET_ERROR', payload: 'Please add some ingredients to your pantry first!' })
+          }}
+          onGoToPantry={() => window.location.href = '/pantry'}
+        />
+      )}
 
       {/* Feature Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
-          <div className="flex items-start space-x-3">
-            <Package className="h-8 w-8 text-accent mt-1" />
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Manage Your Pantry</h3>
-              <p className="text-text-secondary mb-4">
-                Keep track of your ingredients, quantities, and expiration dates to reduce waste.
-              </p>
-              <Button variant="outline" size="sm">
-                Go to Pantry
-              </Button>
-            </div>
-          </div>
-        </Card>
+        <FeatureCard
+          icon={Package}
+          title="Manage Your Pantry"
+          description="Keep track of your ingredients, quantities, and expiration dates to reduce waste."
+          action={
+            <Button 
+              variant="outline" 
+              size="sm"
+              rightIcon={<Plus className="h-4 w-4" />}
+              onClick={() => window.location.href = '/pantry'}
+            >
+              Go to Pantry
+            </Button>
+          }
+          className="stagger-item"
+        />
 
-        <Card>
-          <div className="flex items-start space-x-3">
-            <List className="h-8 w-8 text-primary mt-1" />
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Smart Grocery Lists</h3>
-              <p className="text-text-secondary mb-4">
-                Generate organized shopping lists based on your selected recipes and pantry inventory.
-              </p>
-              <Button variant="outline" size="sm">
-                View Grocery List
-              </Button>
-            </div>
-          </div>
-        </Card>
+        <FeatureCard
+          icon={List}
+          title="Smart Grocery Lists"
+          description="Generate organized shopping lists based on your selected recipes and pantry inventory."
+          action={
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => window.location.href = '/grocery-list'}
+            >
+              View Grocery List
+            </Button>
+          }
+          className="stagger-item"
+        />
       </div>
     </div>
   )
